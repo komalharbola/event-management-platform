@@ -39,7 +39,6 @@ const protect = async (req, res, next) => {
 
     // Attach organization to request
     req.organization = organization;
-console.log( req.organization);
 
     // Move to next middleware/controller
     next();

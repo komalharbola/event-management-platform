@@ -67,6 +67,54 @@ const eventSchema = new mongoose.Schema(
       ref: "Organization",
       required: true,
     },
+    registrationFields: [
+  {
+    label: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    fieldType: {
+      type: String,
+      enum: [
+        "text",
+        "email",
+        "number",
+        "select",
+        "checkbox",
+        "textarea",
+      ],
+      required: true,
+    },
+    required: {
+      type: Boolean,
+      default: false,
+    },
+    options: {
+      type: [String],
+      default: [],
+    },
+  },
+],
+  ticketCategories: [
+  {
+    name: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    description: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    capacity: {
+      type: Number,
+      required: true,
+      min: 1,
+    },
+  },
+]
   },
   {
     timestamps: true,

@@ -5,6 +5,8 @@ import dotenv from "dotenv";
 import connectDB from "./config/db.js";
 import authRouter from "./routes/authRoutes.js";
 import eventRouter from "./routes/eventRoutes.js";
+import registrationRouter from "./routes/registrationRoutes.js";
+import dashboardRouter from "./routes/dashboardRoutes.js";
 dotenv.config();
 
 const app = express();
@@ -18,6 +20,8 @@ app.use(express.json());
 // Authentication routes
 app.use("/api/auth", authRouter);
 app.use("/api/events", eventRouter);
+app.use("/api/registrations", registrationRouter);
+app.use("/api/dashboard", dashboardRouter);
 // Test API
 app.get("/", (req, res) => {
   res.send("Event Management API is running!");

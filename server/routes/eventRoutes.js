@@ -8,8 +8,8 @@ import {
   deleteEvent,
   togglePublishEvent,
   getPublicEvent,
+  updateRegistrationFields, updateTicketCategories
 } from "../controllers/eventController.js";
-
 import protect from "../middleware/authMiddleware.js";
 
 const eventRouter = express.Router();
@@ -29,4 +29,6 @@ eventRouter.patch("/:id/publish", protect, togglePublishEvent);
 
 // Public route — no login required
 eventRouter.get("/public/:slug", getPublicEvent);
+eventRouter.put("/:id/registration-fields", protect, updateRegistrationFields);
+eventRouter.put("/:id/ticket-categories", protect, updateTicketCategories);
 export default eventRouter;

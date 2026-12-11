@@ -334,7 +334,7 @@ export const getPublicEvent = async (req, res) => {
       slug: req.params.slug,
       status: "published",
     }).select(
-      "title description startDate endDate location coverImage capacity slug"
+      "title description startDate endDate location coverImage capacity slug registrationFields ticketCategories"
     );
 
     if (!event) {
@@ -347,6 +347,159 @@ export const getPublicEvent = async (req, res) => {
     return res.status(200).json({
       success: true,
       event,
+    });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
+
+
+export const updateRegistrationFields = async (req, res) => {
+  try {
+    const { registrationFields } = req.body;
+
+    if (!Array.isArray(registrationFields)) {
+      return res.status(400).json({
+        success: false,
+        message: "Registration fields must be an array",
+      });
+    }
+
+    // Find the event belonging to the logged-in organization
+    const event = await Event.findOne({
+      _id: req.params.id,
+      organization: req.organization._id,
+    });
+
+    if (!event) {
+      return res.status(404).json({
+        success: false,
+        message: "Event not found",
+      });
+    }
+
+    // Validate each custom field
+    const allowedTypes = [
+      "text",
+      "email",
+      "number",
+      "select",
+      "checkbox",
+      "textarea",
+    ];
+
+    for (const field of registrationFields) {
+      if (!field.label?.trim()) {
+        return res.status(400).json({
+          success: false,
+          message: "Every field must have a label",
+        });
+      }
+
+      if (!allowedTypes.includes(field.fieldType)) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid field type",
+        });
+      }
+
+      if (
+        field.fieldType === "select" &&
+        (!Array.isArray(field.options) || field.options.length === 0)
+      ) {
+        return res.status(400).json({
+          success: false,
+          message: "Dropdown fields must have options",
+        });
+      }
+    }
+
+    event.registrationFields = registrationFields;
+    await event.save();
+
+    return res.status(200).json({
+      success: true,
+      message: "Registration form updated successfully",
+      registrationFields: event.registrationFields,
+    });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
+
+export const updateTicketCategories = async (req, res) => {
+  try {
+    const { ticketCategories } = req.body;
+
+    if (!Array.isArray(ticketCategories) || ticketCategories.length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: "At least one ticket category is required",
+      });
+    }
+
+    // Find only an event owned by the logged-in organization
+    const event = await Event.findOne({
+      _id: req.params.id,
+      organization: req.organization._id,
+    });
+
+    if (!event) {
+      return res.status(404).json({
+        success: false,
+        message: "Event not found",
+      });
+    }
+
+    for (const category of ticketCategories) {
+      if (!category.name?.trim()) {
+        return res.status(400).json({
+          success: false,
+          message: "Every category must have a name",
+        });
+      }
+
+      if (
+        !Number.isInteger(Number(category.capacity)) ||
+        Number(category.capacity) < 1
+      ) {
+        return res.status(400).json({
+          success: false,
+          message: "Category capacity must be a positive integer",
+        });
+      }
+    }
+
+    const totalCapacity = ticketCategories.reduce(
+      (sum, category) => sum + Number(category.capacity),
+      0
+    );
+
+    if (totalCapacity > event.capacity) {
+      return res.status(400).json({
+        success: false,
+        message: `Total ticket capacity cannot exceed event capacity (${event.capacity})`,
+      });
+    }
+
+    event.ticketCategories = ticketCategories.map((category) => ({
+      name: category.name.trim(),
+      description: category.description || "",
+      capacity: Number(category.capacity),
+    }));
+
+    await event.save();
+
+    return res.status(200).json({
+      success: true,
+      message: "Ticket categories updated successfully",
+      ticketCategories: event.ticketCategories,
     });
   } catch (error) {
     return res.status(500).json({
