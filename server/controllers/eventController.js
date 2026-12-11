@@ -16,7 +16,6 @@ export const createEvent = async (req, res) => {
       coverImage,
     } = req.body;
 
-    // Check required fields
     if (
       !title ||
       !description ||
@@ -31,7 +30,6 @@ export const createEvent = async (req, res) => {
       });
     }
 
-    // Validate event dates
     if (new Date(endDate) <= new Date(startDate)) {
       return res.status(400).json({
         success: false,
@@ -39,15 +37,34 @@ export const createEvent = async (req, res) => {
       });
     }
 
-    // Create event and link it to the logged-in organization
+    if (
+      !Number.isInteger(Number(capacity)) ||
+      Number(capacity) < 1
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Capacity must be a positive whole number",
+      });
+    }
+
     const event = await Event.create({
       title,
       description,
       startDate,
       endDate,
       location,
-      capacity,
+      capacity: Number(capacity),
       coverImage,
+
+      // Automatically add one free ticket category
+      ticketCategories: [
+        {
+          name: "General Admission",
+          description: "Free entry for all participants.",
+          capacity: Number(capacity),
+        },
+      ],
+
       organization: req.organization._id,
     });
 
